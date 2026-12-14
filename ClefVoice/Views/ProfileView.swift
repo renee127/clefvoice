@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import Charts
 import Combine
+import UIKit
 
 /// Tab 4: streak, overall accuracy, SATB range preset, clef preference, and accuracy-per-interval chart.
 struct ProfileView: View {
@@ -26,7 +27,9 @@ private struct ProfileForm: View {
     let sessions: [PracticeSession]
     @EnvironmentObject private var auth: AuthService
     @EnvironmentObject private var sync: SyncService
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var showLogoutConfirm = false
+    @State private var showCalibration = false
 
     private struct Bar: Identifiable {
         let name: String
@@ -72,9 +75,28 @@ private struct ProfileForm: View {
                     ForEach(VoiceType.allCases) { voice in Text(voice.rawValue).tag(voice) }
                 }
                 .pickerStyle(.segmented)
-                Text("Range: \(profile.voice.rangeLabel). Drills are transposed to stay inside this range.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                if profile.isCustomRange {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Custom (calibrated): \(profile.rangeLabel)")
+                            .font(.subheadline.weight(.semibold))
+                        Text("Closest voice type: \(profile.voice.rawValue). Drills stay inside your own notes.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    // Tapping the voice type that is already selected does nothing, so offer a way back to the preset.
+                    Button("Use the \(profile.voice.rawValue) preset (\(profile.voice.rangeLabel))") {
+                        profile.voice = profile.voice
+                    }
+                } else {
+                    Text("Range: \(profile.rangeLabel). Drills are transposed to stay inside this range.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Button {
+                    showCalibration = true
+                } label: {
+                    Label("Find my range", systemImage: "mic.fill")
+                }
             }
 
             Section("Clef") {
@@ -121,6 +143,10 @@ private struct ProfileForm: View {
             }
         }
         .navigationTitle("Profile")
+        .modifier(ReadableProfileForm(isRegular: horizontalSizeClass == .regular))
+        .sheet(isPresented: $showCalibration) {
+            RangeCalibrationView(profile: profile)
+        }
         .confirmationDialog("Log out of ClefVoice?", isPresented: $showLogoutConfirm, titleVisibility: .visible) {
             Button("Log out", role: .destructive) { auth.signOut() }
             Button("Cancel", role: .cancel) {}
@@ -158,5 +184,36 @@ private struct ProfileForm: View {
             Text(label).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Profile form width on iPad. iPhone portrait is narrower, so this cap does not change it.
+private enum ProfileLayout {
+    static let readableWidth: CGFloat = 640
+}
+
+/// On iPad (regular width in both orientations) keep the form in a centered column so the
+/// voice picker, clef picker, and buttons don't stretch across the window. Compact width
+/// (iPhone, or a narrow Split View) is left full-bleed.
+private struct ReadableProfileForm: ViewModifier {
+    var isRegular: Bool
+
+    func body(content: Content) -> some View {
+        Group {
+            if isRegular {
+                content
+                    .frame(maxWidth: ProfileLayout.readableWidth)
+                    .containerRelativeFrame(.horizontal, alignment: .center) { width, _ in
+                        min(ProfileLayout.readableWidth, width)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background {
+                        Color(.systemGroupedBackground)
+                            .ignoresSafeArea(edges: .horizontal)
+                    }
+            } else {
+                content
+            }
+        }
     }
 }
