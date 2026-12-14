@@ -1,0 +1,13 @@
+// Project.xcconfig  -  safe to commit.
+//
+// Set this file as the base configuration for Debug and Release
+// (Project > Info > Configurations). It gives each API key an empty default,
+// then optionally loads your private Config/Secrets.xcconfig, which overrides them.
+// The "?" in #include? means "skip if the file doesn't exist", so a fresh clone
+// without Secrets.xcconfig still builds.
+
+FAULLM_API_KEY =
+CHATGPT_API_KEY =
+GEMINI_API_KEY =
+
+#include? "Secrets.xcconfig"
