@@ -137,7 +137,9 @@ private struct PracticeHubContent: View {
             Divider()
             HStack {
                 Image(systemName: "person.wave.2")
-                Text("\(profile.voice.rawValue) range: \(profile.voice.rangeLabel)")
+                Text(profile.isCustomRange
+                     ? "Custom range: \(profile.rangeLabel)"
+                     : "\(profile.voice.rawValue) range: \(profile.rangeLabel)")
                     .font(.footnote)
                 Spacer()
                 Text("Change in Profile").font(.caption).foregroundStyle(.secondary)

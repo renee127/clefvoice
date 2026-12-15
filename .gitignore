@@ -1,0 +1,4 @@
+# Local API keys. Copy ClefVoice/Config/Secrets.xcconfig.example to Secrets.xcconfig.
+**/Secrets.xcconfig
+.DS_Store
+xcuserdata/

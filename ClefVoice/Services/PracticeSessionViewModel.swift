@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-enum MicStatus {
+enum MicStatus: Equatable {
     case unknown, granted, denied
 }
 
